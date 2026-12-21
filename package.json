@@ -1,0 +1,20 @@
+{
+  "name": "campus-vote",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "chain": "npm run chain -w @se-2/hardhat",
+    "deploy": "npm run deploy -w @se-2/hardhat",
+    "test": "npm test -w @se-2/hardhat",
+    "start": "npm start -w @se-2/nextjs",
+    "build": "npm run build -w @se-2/nextjs",
+    "check": "npm run check -w @se-2/nextjs",
+    "fund": "node packages/hardhat/fund.cjs",
+    "test:ui": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

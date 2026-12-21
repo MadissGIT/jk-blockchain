@@ -1,0 +1,17 @@
+{
+  "name": "@se-2/hardhat",
+  "private": true,
+  "scripts": {
+    "chain": "hardhat node --hostname 127.0.0.1",
+    "deploy": "hardhat run deploy/Voting.js --network localhost",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "3.1.0",
+    "@nomicfoundation/hardhat-chai-matchers": "2.1.0",
+    "hardhat": "2.26.5",
+    "ethers": "6.15.0",
+    "chai": "4.5.0",
+    "solc": "0.8.28"
+  }
+}
