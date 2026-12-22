@@ -12,7 +12,9 @@
     "build": "npm run build -w @se-2/nextjs",
     "check": "npm run check -w @se-2/nextjs",
     "fund": "node packages/hardhat/fund.cjs",
-    "test:ui": "node tests/browser.cjs"
+    "test:ui": "node tests/browser.cjs",
+    "shots": "node tests/screenshots.cjs",
+    "shots:metamask": "node tests/metamask.cjs"
   },
   "devDependencies": {
     "playwright-core": "1.66.1"

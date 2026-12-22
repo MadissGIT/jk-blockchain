@@ -26,7 +26,7 @@ import {
   useSwitchChain,
   useWriteContract,
 } from "wagmi";
-import type { Address, Hash } from "viem";
+import type { Address, Hash, TransactionReceipt } from "viem";
 import { useScaffoldReadContract, useDeployedContractInfo } from "~~/hooks/scaffold-eth";
 import scaffoldConfig from "~~/scaffold.config";
 import deployments from "~~/contracts/deployedContracts";
@@ -35,6 +35,7 @@ const [chain] = scaffoldConfig.targetNetworks;
 const poll = deployments[chain.id].Voting;
 const { address, abi } = poll;
 const short = (s: string) => s.slice(0, 6) + "…" + s.slice(-4);
+const time = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const common = { retry: false, refetchInterval: scaffoldConfig.pollingInterval } as const;
 
 function CopyValue({ value, label }: { value: string; label: string }) {
@@ -87,12 +88,17 @@ function Summary({ yes, no, results }: { yes: bigint; no: bigint; results: boole
           </div>
         </div>
       </div>
+      <p className={total ? "verdict" : undefined}>
+        {!total ? "Голосов пока нет" : yes === no ? "Ничья" : yes > no ? "Победает «За»" : "Победает «Против»"}
+      </p>
       <Link href={results ? "/" : "/results"}>
         {results ? "К голосованию" : "История голосов"} <ArrowUpRight size={19} />
       </Link>
     </section>
   );
 }
+
+const blockTimes = new Map<bigint, number>();
 
 function Journal({ account }: { account?: Address }) {
   const client = usePublicClient({ chainId: chain.id });
@@ -110,7 +116,12 @@ function Journal({ account }: { account?: Address }) {
         strict: true,
         args: own ? { voter: account } : undefined,
       });
-      return events.reverse();
+      events.reverse();
+      const numbers = [...new Set(events.map((log) => log.blockNumber))].filter((n) => !blockTimes.has(n));
+      (await Promise.all(numbers.map((blockNumber) => client!.getBlock({ blockNumber })))).forEach((b) =>
+        blockTimes.set(b.number, Number(b.timestamp) * 1000),
+      );
+      return events.map((log) => ({ ...log, time: time.format(blockTimes.get(log.blockNumber)!) }));
     },
     enabled: !!client,
     ...common,
@@ -142,6 +153,7 @@ function Journal({ account }: { account?: Address }) {
                 <th>Адрес</th>
                 <th>Ответ</th>
                 <th>Блок</th>
+                <th>Время</th>
                 <th>Транзакция</th>
               </tr>
             </thead>
@@ -158,6 +170,7 @@ function Journal({ account }: { account?: Address }) {
                     </span>
                   </td>
                   <td>#{String(log.blockNumber)}</td>
+                  <td>{log.time}</td>
                   <td>
                     <CopyValue value={log.transactionHash} label="хеш" />
                   </td>
@@ -180,7 +193,7 @@ type BallotProps = {
 };
 function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
   const [support, select] = useState<boolean>();
-  const [status, setStatus] = useState<"idle" | "sign" | "pending" | "ok" | "failed" | "unknown">("idle");
+  const [status, setStatus] = useState<"idle" | "sign" | "pending" | "checking" | "ok" | "failed" | "unknown">("idle");
   const [error, setError] = useState("");
   const [hash, setHash] = useState<Hash>();
   const client = usePublicClient({ chainId: chain.id });
@@ -191,7 +204,7 @@ function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
     args: [account ?? "0x0000000000000000000000000000000000000000"],
     query: { ...common, enabled: !!account },
   });
-  const waiting = status === "sign" || status === "pending";
+  const waiting = status === "sign" || status === "pending" || status === "checking";
   const voted = !!choice.data || status === "ok";
   const locked = waiting || voted || status === "unknown";
   async function send() {
@@ -212,15 +225,7 @@ function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
       });
       setHash(sent);
       setStatus("pending");
-      const receipt = await client.waitForTransactionReceipt({ hash: sent, timeout: 60000 });
-      setHash(receipt.transactionHash);
-      if (
-        receipt.status !== "success" ||
-        !receipt.logs.some((l) => l.address.toLowerCase() === address.toLowerCase())
-      ) {
-        setError("Сеть не подтвердила голос. Проверьте историю.");
-        setStatus("failed");
-      } else setStatus("ok");
+      settle(await client.waitForTransactionReceipt({ hash: sent, timeout: 60000 }));
     } catch (e) {
       const reason = String(e);
       if (sent) {
@@ -243,6 +248,30 @@ function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
       refresh();
     }
   }
+  function settle(receipt: TransactionReceipt) {
+    setHash(receipt.transactionHash);
+    if (
+      receipt.status !== "success" ||
+      !receipt.logs.some((l) => l.address.toLowerCase() === address.toLowerCase())
+    ) {
+      setError("Сеть не подтвердила голос. Проверьте историю.");
+      setStatus("failed");
+    } else setStatus("ok");
+  }
+  async function check() {
+    if (!client || !hash || waiting) return;
+    setStatus("checking");
+    setError("");
+    try {
+      settle(await client.getTransactionReceipt({ hash }));
+    } catch {
+      setStatus("unknown");
+      setError("Транзакция ещё не включена в блок. Повторите проверку через минуту.");
+    } finally {
+      void choice.refetch();
+      refresh();
+    }
+  }
   const picked = choice.data ? choice.data === 1 : support;
   const text = !account
     ? "Подключить MetaMask"
@@ -252,7 +281,9 @@ function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
         ? "Подтвердите в кошельке"
         : status === "pending"
           ? "Ждём подтверждения сети"
-          : "Отправить голос";
+          : status === "checking"
+            ? "Проверяем транзакцию"
+            : "Отправить голос";
   return (
     <section className="panel ballot">
       <h2>{voted ? "Ваш голос" : "Выберите ответ"}</h2>
@@ -301,6 +332,11 @@ function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
         {error && !voted && (
           <p className="warning" role="alert">
             {error} {hash && <CopyValue value={hash} label="хеш" />}
+            {status === "unknown" && (
+              <button type="button" onClick={check}>
+                Проверить статус
+              </button>
+            )}
           </p>
         )}
         {choice.isError && !voted && <p role="alert">Не удалось проверить адрес. Повторяем запрос…</p>}
