@@ -116,6 +116,7 @@ async function run() {
         await ballot.getByRole("link", { name: "Результаты" }).click();
         await ballot.locator("tbody tr").nth(2).waitFor();
         assert.deepEqual(await ballot.locator(".legend strong").allTextContents(), ["2", "1"]);
+        assert.equal(await ballot.locator(".verdict").innerText(), "Победает «За»");
         await ballot.screenshot({ path: "screenshots/03-history.png", animations: "disabled" });
         await ballot.getByLabel("Мой голос").check();
         await ballot.waitForFunction(() => document.querySelectorAll("tbody tr").length === 1);

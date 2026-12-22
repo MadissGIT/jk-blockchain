@@ -355,6 +355,14 @@ h2 {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.summary p {
+  margin: -8px 0 20px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.summary .verdict {
+  color: var(--mint);
+}
 .summary a {
   justify-content: space-between;
   color: var(--mint);
