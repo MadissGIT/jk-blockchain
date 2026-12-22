@@ -26,7 +26,7 @@ import {
   useSwitchChain,
   useWriteContract,
 } from "wagmi";
-import type { Address, Hash } from "viem";
+import { isAddressEqual, parseEventLogs, type Address, type Hash } from "viem";
 import { useScaffoldReadContract, useDeployedContractInfo } from "~~/hooks/scaffold-eth";
 import scaffoldConfig from "~~/scaffold.config";
 import deployments from "~~/contracts/deployedContracts";
@@ -214,10 +214,16 @@ function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
       setStatus("pending");
       const receipt = await client.waitForTransactionReceipt({ hash: sent, timeout: 60000 });
       setHash(receipt.transactionHash);
-      if (
-        receipt.status !== "success" ||
-        !receipt.logs.some((l) => l.address.toLowerCase() === address.toLowerCase())
-      ) {
+      const votes = parseEventLogs({
+        abi,
+        eventName: "VoteCast",
+        strict: true,
+        logs: receipt.logs.filter((log) => isAddressEqual(log.address, address)),
+      });
+      const voteConfirmed = votes.some(
+        ({ args }) => isAddressEqual(args.voter, account) && args.support === support,
+      );
+      if (receipt.status !== "success" || !voteConfirmed) {
         setError("Сеть не подтвердила голос. Проверьте историю.");
         setStatus("failed");
       } else setStatus("ok");
