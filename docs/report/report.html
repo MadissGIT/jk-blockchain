@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Отчёт — Блокчейн-приложение для открытого голосования</title>
+<style>
+  @page { size: A4; margin: 20mm 15mm 20mm 30mm; }
+  html, body { margin: 0; }
+  body { font-family: "Times New Roman", serif; font-size: 14pt; line-height: 1.5; text-align: justify; hyphens: auto; }
+  p { margin: 0; text-indent: 1.25cm; }
+  ul, ol { margin: 0; padding-left: 1.25cm; }
+  li { margin: 0; text-indent: 0; }
+  b, strong { font-weight: 700; }
+  h2 { font-size: 14pt; font-weight: 700; text-transform: uppercase; text-align: center; margin: 0 0 14pt; page-break-before: always; page-break-after: avoid; }
+  h2.num { text-align: left; text-indent: 1.25cm; }
+  h3 { font-size: 14pt; font-weight: 700; text-align: left; margin: 14pt 0 8pt; page-break-after: avoid; }
+  figure { margin: 12pt 0; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; }
+  figure .row { display: flex; gap: 8mm; justify-content: center; align-items: flex-start; }
+  figure .row img { max-width: 48%; }
+  figcaption { font-size: 12pt; line-height: 1.3; margin-top: 5pt; }
+  figcaption .sub { display: block; font-size: 11pt; }
+  table { font-size: 12pt; line-height: 1.3; border-collapse: collapse; width: 100%; margin: 0 0 10pt; page-break-inside: avoid; }
+  caption { font-size: 12pt; text-align: left; caption-side: top; padding: 0 0 4pt; }
+  td, th { border: 1px solid #000; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+  th { text-align: center; font-weight: 700; }
+  pre { font-family: "Courier New", monospace; font-size: 10.5pt; line-height: 1.3; text-align: left; white-space: pre-wrap; border: 1px solid #000; padding: 6pt 8pt; margin: 0 0 6pt; page-break-inside: avoid; }
+  .code-cap { font-size: 12pt; text-align: center; margin: 0 0 10pt; }
+  .toc { list-style: none; padding: 0; }
+  .toc li { display: flex; align-items: baseline; gap: 4pt; }
+  .toc .dots { flex: 1; border-bottom: 1px dotted #000; }
+  .toc .pg { min-width: 2em; text-align: right; }
+  /* Title page */
+  #title { page-break-after: always; text-align: center; }
+  #title .top { font-size: 13pt; line-height: 1.35; }
+  #title .top div { margin: 0 0 4pt; }
+  #title .kind { margin-top: 45mm; font-size: 16pt; font-weight: 700; letter-spacing: 0.05em; }
+  #title .topic { margin: 12mm 20mm 0; font-size: 15pt; line-height: 1.4; }
+  #title .who { margin: 55mm 0 0 75mm; text-align: left; font-size: 14pt; line-height: 1.5; }
+  #title .who p { text-indent: 0; display: flex; justify-content: space-between; gap: 6pt; }
+  #title .place { margin-top: 25mm; }
+  #title p { text-indent: 0; }
+  #toc h2 { page-break-before: auto; }
+</style>
+</head>
+<body>
+<section id="title">
+  <div class="top">
+    <div>Министерство науки и высшего образования Российской Федерации</div>
+    <div>{Полное наименование образовательной организации}</div>
+    <div>{Факультет / институт}</div>
+    <div>Кафедра {наименование кафедры}</div>
+  </div>
+  <div class="kind">ОТЧЁТ</div>
+  <div class="topic">по дисциплине «{Дисциплина}»<br>на тему: «Блокчейн-приложение для прозрачного подсчёта голосов "За / Против"»</div>
+  <div class="who">
+    <p><span>Выполнил:</span><span>студент группы {Группа}<br>Козлов М. {И.О.}</span></p>
+    <p><span>Проверил:</span><span>{Учёная степень, должность}<br>{Фамилия И. О.}</span></p>
+  </div>
+  <div class="place">{Город}<br>2026</div>
+</section>
+
+<main id="body">
+<section id="toc">
+  <h2>Содержание</h2>
+  <ul class="toc">
+    <li><span class="dots">&nbsp;</span><span class="pg"></span></li>
+  </ul>
+</section>
+
+<section id="intro">
+  <h2>Введение</h2>
+  <p>Подсчёт голосов в небольших открытых коллективах — учебных группах, студенческих объединениях, на мероприятиях — часто ведётся вручную: поднятием рук, бумажными бюллетенями или таблицами. Такой способ не оставляет проверяемого следа: наблюдатель не может убедиться, что голоса посчитаны верно и что никто не проголосовал дважды.</p>
+  <p>Блокчейн Ethereum решает обе задачи естественным образом. Транзакция подписывается кошельком пользователя, поэтому адрес отправителя подтверждает личность голосующего; смарт-контракт выполняет правила голосования детерминированно и открыто, а все записи остаются в цепочке блоков и доступны любому участнику сети.</p>
+  <p><b>Цель работы</b> — разработать работающий прототип приложения для открытого голосования «За / Против» с хранением голосов в смарт-контракте Ethereum.</p>
+  <p>Для достижения цели решались следующие <b>задачи</b>:</p>
+  <ul>
+    <li>разработать смарт-контракт, который сохраняет голос, запрещает повторное голосование с одного адреса и сообщает о каждом голосе событием;</li>
+    <li>разработать веб-интерфейс: страницу голосования и страницу результатов с историей голосований;</li>
+    <li>подключить кошелёк MetaMask и связать элементы интерфейса с функциями смарт-контракта;</li>
+    <li>отображать статусы выполнения операций: загрузку, успешное выполнение и ошибку;</li>
+    <li>проверить основные сценарии: успешное голосование, создание события голосования и запрет повторного голоса;</li>
+    <li>разместить исходный код на GitHub и подготовить отчёт с результатами работы.</li>
+  </ul>
+  <p>Приложение разработано на базе шаблона Scaffold-ETH 2 с использованием языка Solidity и протестировано в локальной сети Hardhat. Работа выполнена командой из двух разработчиков: один разработал смарт-контракт и инфраструктуру проекта, второй — веб-интерфейс, подключение MetaMask и отображение статусов операций. В настоящем отчёте подробно описана часть, относящаяся к веб-интерфейсу.</p>
+</section>
+
+<section id="task">
+  <h2 class="num">1 Постановка задачи</h2>
+  <p>Проект решает задачу прозрачного подсчёта голосов в небольших открытых опросах. Приложение предназначено для учебных групп, студенческих объединений и организаторов мероприятий. Пользователь подключает кошелёк MetaMask, выбирает ответ на заранее заданный вопрос и подтверждает транзакцию. Смарт-контракт Ethereum сохраняет голос и запрещает повторное голосование с того же адреса. Интерфейс показывает результаты, историю голосований и статус выполнения операций.</p>
+  <p>Функциональные требования к веб-интерфейсу сформированы из задания и приведены в таблице 1.</p>
+  <table>
+    <caption>Таблица 1 — Функциональные требования к веб-интерфейсу</caption>
+    <tr><th>№</th><th>Требование</th><th>Реализация</th></tr>
+    <tr><td>1</td><td>Страница «Голосование»: вопрос, подключённый адрес, кнопки «За» и «Против», информация об участии пользователя</td><td>Маршрут <span style="white-space:nowrap">«/»</span>, компонент «Бюллетень»</td></tr>
+    <tr><td>2</td><td>Страница «Результаты»: количество голосов за каждый вариант и история голосований</td><td>Маршрут <span style="white-space:nowrap">«/results»</span>, компоненты «Итоги» и «История голосов»</td></tr>
+    <tr><td>3</td><td>Подключение кошелька MetaMask</td><td>Разъём wagmi <span style="white-space:nowrap">injected</span>, запрос <span style="white-space:nowrap">eth_requestAccounts</span></td></tr>
+    <tr><td>4</td><td>Связь кнопок со смарт-контрактом</td><td>Вызов функции <span style="white-space:nowrap">vote(bool)</span> через <span style="white-space:nowrap">useWriteContract</span></td></tr>
+    <tr><td>5</td><td>Отображение загрузки, успешного выполнения и ошибки</td><td>Конечный автомат статусов транзакции (раздел 5)</td></tr>
+    <tr><td>6</td><td>История голосований по событиям контракта</td><td>Чтение событий <span style="white-space:nowrap">VoteCast</span> через <span style="white-space:nowrap">getContractEvents</span></td></tr>
+  </table>
+  <p>Ожидаемый результат — работающий прототип с проверкой основных сценариев: успешное голосование, создание события и запрет повторного голоса. Исходный код размещается на GitHub, результаты работы представляются в PDF-отчёте со скриншотами.</p>
+  <p>В прототипе принят ряд ограничений. Один экземпляр контракта содержит ровно один опрос с вопросом, заданным в коде контракта; создание нового события — это развёртывание нового экземпляра контракта. Тождественность голосующего определяется адресом кошелька, поэтому один человек теоретически может владеть несколькими адресами. Приложение работает только с локальной сетью Hardhat и не предназначено для реальных выборов.</p>
+</section>
+
+<section id="arch">
+  <h2 class="num">2 Архитектура приложения и стек технологий</h2>
+  <p>Приложение построено по клиент-серверной схеме без собственной серверной логики: всё состояние опроса хранится в блокчейне, а веб-интерфейс общается с ним напрямую через кошелёк пользователя и JSON-RPC endpoint локального узла (рисунок 1).</p>
+  <figure>
+    <table style="width:auto; margin:0 auto; font-size:12pt; text-align:center">
+      <tr><td>Браузер<br>Next.js, React, wagmi, viem</td><td>⇄ подпись транзакций</td><td>MetaMask<br>расширение, EIP-1193</td></tr>
+      <tr><td colspan="3">⇅ чтение: <span style="white-space:nowrap">eth_call</span>, <span style="white-space:nowrap">eth_getLogs</span>; запись: <span style="white-space:nowrap">eth_sendTransaction</span> (JSON-RPC)</td></tr>
+      <tr><td colspan="3">Локальный узел Hardhat, сеть 31337, <span style="white-space:nowrap">http://127.0.0.1:8545</span></td></tr>
+      <tr><td colspan="3">Смарт-контракт Voting (Solidity 0.8.28)</td></tr>
+    </table>
+    <figcaption>Рисунок 1 — Взаимодействие компонентов приложения</figcaption>
+  </figure>
+  <p>Запись голоса проходит через кошелёк: интерфейс формирует транзакцию, MetaMask показывает её пользователю на подтверждение и подписывает приватным ключом, после чего транзакция отправляется в сеть. Чтение результатов и событий кошелёк не требует: интерфейс обращается к узлу напрямую, поэтому страница «Результаты» доступна без подключения кошелька.</p>
+  <p>Репозиторий организован как npm-workspace из двух пакетов и общего каталога тестов (таблица 2).</p>
+  <table>
+    <caption>Таблица 2 — Состав репозитория</caption>
+    <tr><th>Каталог</th><th>Назначение</th></tr>
+    <tr><td><span style="white-space:nowrap">packages/hardhat</span></td><td>Смарт-контракт <span style="white-space:nowrap">Voting.sol</span>, скрипт развёртывания, тесты контракта, скрипт пополнения тестового баланса</td></tr>
+    <tr><td><span style="white-space:nowrap">packages/nextjs</span></td><td>Веб-приложение Next.js: страницы, компонент опроса, хуки чтения контракта, конфигурация сети, сгенерированный файл адреса и ABI контракта</td></tr>
+    <tr><td><span style="white-space:nowrap">tests</span></td><td>Браузерный сценарий проверки и скрипт съёмки скриншотов для отчёта</td></tr>
+    <tr><td><span style="white-space:nowrap">docs/report</span></td><td>Источники настоящего отчёта: HTML-разметка, рисунки и скрипт сборки PDF</td></tr>
+  </table>
+  <p>Основные технологии перечислены в таблице 3. Веб-часть основана на шаблоне Scaffold-ETH 2 (MIT), из которого сохранены структура пакетов, конфигурация сети, реестр ABI и хуки <span style="white-space:nowrap">useScaffoldReadContract</span> и <span style="white-space:nowrap">useDeployedContractInfo</span>.</p>
+  <table>
+    <caption>Таблица 3 — Стек технологий</caption>
+    <tr><th>Слой</th><th>Технология</th><th>Версия</th></tr>
+    <tr><td>Смарт-контракт</td><td>Solidity, Hardhat, ethers.js, Mocha/Chai</td><td>0.8.28</td></tr>
+    <tr><td>Интерфейс</td><td>Next.js (App Router), React, TypeScript</td><td>15.5 / 19.2 / 5.9</td></tr>
+    <tr><td>Работа с блокчейном</td><td>wagmi, viem, abitype</td><td>2.19 / 2.58 / 1.2</td></tr>
+    <tr><td>Состояние и данные</td><td>TanStack Query</td><td>5.90</td></tr>
+    <tr><td>Кошелёк</td><td>MetaMask (расширение браузера, EIP-1193)</td><td>13.x</td></tr>
+    <tr><td>Проверка</td><td>Playwright, компилятор TypeScript, Next.js build</td><td>1.66</td></tr>
+    <tr><td>Среда выполнения</td><td>Node.js, npm</td><td>22.15 / 11.4</td></tr>
+  </table>
+</section>
+
+<section id="contract">
+  <h2 class="num">3 Смарт-контракт голосования</h2>
+  <p>Смарт-контракт <span style="white-space:nowrap">Voting</span> (листинг 1) хранит выбор каждого адреса, два счётчика и вопрос опроса. Внешняя функция <span style="white-space:nowrap">vote(bool)</span> проверяет через <span style="white-space:nowrap">require</span>, что отправитель ещё не голосовал, и отклоняет повторный вызов с причиной <span style="white-space:nowrap">Already voted</span>. Функции чтения <span style="white-space:nowrap">results()</span> и <span style="white-space:nowrap">choiceOf(address)</span> возвращают вопрос со счётчиками и выбор конкретного адреса (0 — не голосовал, 1 — «За», 2 — «Против»).</p>
+  <pre>contract Voting {
+    enum Choice { None, Yes, No }
+    mapping(address =&gt; Choice) private choices;
+    uint256 private yes;
+    uint256 private no;
+
+    event VoteCast(address indexed voter, bool support, uint256 number);
+
+    function results() external view returns (string memory question, uint256 forVotes, uint256 againstVotes) {
+        return (unicode"Провести хакатон в субботу?", yes, no);
+    }
+
+    function choiceOf(address voter) external view returns (Choice) {
+        return choices[voter];
+    }
+
+    function vote(bool support) external {
+        require(choices[msg.sender] == Choice.None, "Already voted");
+        choices[msg.sender] = support ? Choice.Yes : Choice.No;
+        if (support) { ++yes; } else { ++no; }
+        emit VoteCast(msg.sender, support, yes + no);
+    }
+}</pre>
+  <p class="code-cap">Листинг 1 — Смарт-контракт Voting.sol (файл <span style="white-space:nowrap">packages/hardhat/contracts/Voting.sol</span>)</p>
+  <p>Каждый голос сопровождается событием <span style="white-space:nowrap">VoteCast</span> с адресом голосующего, его выбором и порядковым номером голоса. События нужны интерфейсу для построения истории: они извлекаются из журналов транзакций и не требуют хранить список голосующих в хранилище контракта, что удешевляет запись.</p>
+  <p>Скрипт развёртывания <span style="white-space:nowrap">npm run deploy</span> публикует контракт с первого аккаунта Hardhat и записывает адрес, ABI и номер блока развёртывания в файл <span style="white-space:nowrap">deployedContracts.ts</span> веб-пакета. Этот файл типизируется «как есть», поэтому вызовы контракта в интерфейсе проверяются компилятором TypeScript по реальному ABI. Развёртывание нового экземпляра означает создание нового события голосования с чистыми счётчиками. Номер блока развёртывания используется как начальная точка поиска событий, чтобы не сканировать всю цепочку.</p>
+</section>
+
+<section id="ui">
+  <h2 class="num">4 Веб-интерфейс</h2>
+  <p>Веб-интерфейс состоит из двух страниц, которые рендерят общий компонент опроса <span style="white-space:nowrap">Poll</span> с разным набором блоков. Шапка с навигацией и кнопкой подключения кошелька, заголовок с вопросом и сводка итогов одинаковы для обеих страниц, поэтому пользователь всегда видит актуальные счётчики.</p>
+  <h3>4.1 Страница голосования</h3>
+  <p>Страница «Голосование» (маршрут «/») содержит вопрос опроса, кнопку «Подключить кошелёк», после подключения — сокращённый адрес кошелька, кнопки «За» и «Против», кнопку «Отправить голос» и сводку итогей с диаграммой (рисунок 2). Пока кошелёк не подключён, кнопки выбора заблокированы, а кнопка отправки заменяется на кнопку подключения.</p>
+  <figure>
+    <img src="img/01-vote-page.png" style="width:165mm" alt="Страница голосования без кошелька">
+    <figcaption>Рисунок 2 — Страница голосования до подключения кошелька</figcaption>
+  </figure>
+  <p>Подключение выполняется библиотекой wagmi через разъём <span style="white-space:nowrap">injected</span>, настроенный на провайдер MetaMask. Если расширение не установлено, интерфейс показывает понятное сообщение (рисунок 3) вместо технической ошибки.</p>
+  <figure>
+    <img src="img/02-metamask-missing.png" style="width:165mm" alt="Сообщение об отсутствии MetaMask">
+    <figcaption>Рисунок 3 — Сообщение об отсутствии расширения MetaMask</figcaption>
+  </figure>
+  <p>После нажатия кнопки MetaMask запрашивает разрешение на подключение к сайту (рисунок 4). Интерфейс обрабатывает отказ пользователя в кошельке отдельным сообщением «Запрос отменён в кошельке». Если подключённая сеть отличается от Hardhat (идентификатор 31337), интерфейс предлагает переключить сеть; при отсутствии сети в кошельке пользователь добавляет её по параметрам из README (рисунок 4, б).</p>
+  <figure>
+    <div class="row">
+      <img src="img/03-metamask-connect.png" style="width:60mm" alt="Запрос подключения MetaMask">
+      <img src="img/04-metamask-network.png" style="width:60mm" alt="Добавление сети Hardhat в MetaMask">
+    </div>
+    <figcaption>Рисунок 4 — Окна расширения MetaMask:<span class="sub">а — запрос на подключение к сайту; б — добавление локальной сети Hardhat</span></figcaption>
+  </figure>
+  <h3>4.2 Отправка голоса</h3>
+  <p>Выбор варианта сохраняется в состоянии компонента и подсвечивает кнопку. Отправка голоса вызывает функцию контракта <span style="white-space:nowrap">vote(bool)</span> через хук <span style="white-space:nowrap">useWriteContract</span>; адрес, ABI и идентификатор сети берутся из сгенерированного файла развёртывания. Пока транзакция подписывается и выполняется, кнопки выбора и отправки заблокированы, чтобы исключить двойную отправку. После включения транзакции в блок интерфейс повторно читает <span style="white-space:nowrap">choiceOf</span> и счётчики, показывает сообщение «Голос учтён» и хеш транзакции, а кнопки выбора остаются заблокированными навсегда для этого адреса (рисунок 5).</p>
+  <figure>
+    <div class="row">
+      <img src="img/08-success.png" style="width:82mm" alt="Голос учтён">
+      <img src="img/09-already-voted.png" style="width:82mm" alt="Вы уже проголосовали">
+    </div>
+    <figcaption>Рисунок 5 — Результат голосования:<span class="sub">а — голос учтён, показан хеш транзакции; б — повторный вход с того же адреса</figcaption>
+  </figure>
+  <h3>4.3 Страница результатов</h3>
+  <p>Страница «Результаты» (маршрут «/results») показывает общее число голосов, количество и долю голосов «За» и «Против», итог голосования («Победает „За“», «Победает „Против“» или «Ничья») и журнал голосований (рисунок 6). Журнал строится по событиям <span style="white-space:nowrap">VoteCast</span>: для каждого голоса выводятся порядковый номер, адрес, ответ, номер блока, время блока и хеш транзакции. Адрес и хеш сокращаются на экране, но копируются целиком. Флажок «Мой голос» ограничивает журнал голосами подключённого адреса и меняет только журнал, не итоги (рисунок 7).</p>
+  <figure>
+    <img src="img/12-results.png" style="width:165mm" alt="Страница результатов">
+    <figcaption>Рисунок 6 — Страница результатов с итогами и историей голосований</figcaption>
+  </figure>
+  <figure>
+    <div class="row">
+      <img src="img/13-results-my-vote.png" style="width:82mm" alt="Фильтр «Мой голос»">
+      <img src="img/14-mobile.png" style="width:60mm" alt="Мобильный вид">
+    </div>
+    <figcaption>Рисунок 7 — Дополнительные представления:<span class="sub">а — фильтр «Мой голос»; б — страница голосования на смартфоне</span></figcaption>
+  </figure>
+  <p>Данные контракта обновляются автоматически: чтение <span style="white-space:nowrap">results</span> и <span style="white-space:nowrap">choiceOf</span> выполняется через TanStack Query с повтором каждые 3 секунды и дополнительно инвалидируется при появлении нового блока, поэтому после подтверждения чужого голоса счётчики обновляются без перезагрузки страницы. Метки времени блоков кэшируются, так как заголовок блока неизменяем.</p>
+  <p>Страницы адаптированы под узкие экраны: на ширине смартфона скрывается колонка с номером голоса, уменьшаются отступы и размеры заголовков, элементы управления сохраняют доступные размеры (см. рисунок 7, б).</p>
+</section>
+
+<section id="status">
+  <h2 class="num">5 Статусы операций и обработка ошибок</h2>
+  <p>Отправка голоса — асинхронная операция из трёх шагов: подписание в кошельке, включение в блок и подтверждение результата. Чтобы пользователь понимал, что происходит, компонент бюллетеня хранит конечный автомат статусов (таблица 4). Каждый статус задаёт текст кнопки, блокировку элементов управления и сообщение.</p>
+  <table>
+    <caption>Таблица 4 — Статусы операции голосования</caption>
+    <tr><th>Статус</th><th>Когда наступает</th><th>Что видит пользователь</th></tr>
+    <tr><td>Ожидание</td><td>Кошелёк не подключён или голос не выбран</td><td>«Подключить MetaMask» либо «Отправить голос»; кнопка заблокирована до выбора</td></tr>
+    <tr><td>Подписание</td><td>Транзакция отправлена в MetaMask, ждёт подтверждения</td><td>Спиннер, «Подтвердите в кошельке», все кнопки заблокированы</td></tr>
+    <tr><td>В сети</td><td>Транзакция подписана и отправлена, ждёт блока</td><td>«Ждём подтверждения сети»</td></tr>
+    <tr><td>Успех</td><td>Квитанция получена, статус <span style="white-space:nowrap">success</span>, событие контракта в логах</td><td>«Голос учтён» и хеш транзакции</td></tr>
+    <tr><td>Ошибка</td><td>Отмена в кошельке, «Already voted», недостаток средств, отклонённая транзакция, неверная сеть</td><td>Конкретное сообщение в предупреждении; отправка снова доступна</td></tr>
+    <tr><td>Нет подтверждения</td><td>Квитанция не получена за 60 секунд</td><td>«Нет подтверждения», хеш и кнопка «Проверить статус»</td></tr>
+    <tr><td>Проверка</td><td>Запрошена квитанция повторно</td><td>«Проверяем транзакцию»; результат — успех либо повторное «Нет подтверждения»</td></tr>
+  </table>
+  <p>Стадии подписания и ожидания сети показаны на рисунке 8. Для снимков автоматический майнинг узла был отключён, а блок создан вручную, поэтому состояния ожидания на экранах длятся достаточно долго.</p>
+  <figure>
+    <div class="row">
+      <img src="img/05-wallet-confirm.png" style="width:82mm" alt="Подтвердите в кошельке">
+      <img src="img/07-pending.png" style="width:82mm" alt="Ждём подтверждения сети">
+    </div>
+    <figcaption>Рисунок 8 — Ожидание действий кошелька и сети:<span class="sub">а — подписание в кошельке; б — ожидание включения в блок</span></figcaption>
+  </figure>
+  <p>Ошибки классифицируются по коду и тексту исключения. Отмена подписи (код 4001) даёт сообщение «Подписание отменено. Голос не отправлен», счётчики при этом не меняются (рисунок 9, а). Отсутствие подтверждения за минуту переводит операцию в состояние «Нет подтверждения»: голос мог быть учтён, поэтому интерфейс не разрешает повторную отправку, а предлагает проверить статус (рисунок 9, б). Кнопка «Проверить статус» повторно запрашивает квитанцию транзакции без создания новой транзакции: если транзакция ещё не включена в блок, пользователь видит соответствующее сообщение (рисунок 10, а), иначе статус завершается успехом (рисунок 10, б).</p>
+  <figure>
+    <div class="row">
+      <img src="img/06-cancelled.png" style="width:82mm" alt="Подписание отменено">
+      <img src="img/10-unknown.png" style="width:82mm" alt="Нет подтверждения">
+    </div>
+    <figcaption>Рисунок 9 — Ошибки операции:<span class="sub">а — подписание отменено в кошельке; б — нет подтверждения сети за 60 секунд</span></figcaption>
+  </figure>
+  <figure>
+    <div class="row">
+      <img src="img/11-check-status.png" style="width:82mm" alt="Проверить статус">
+      <img src="img/08-success.png" style="width:82mm" alt="Голос учтён">
+    </div>
+    <figcaption>Рисунок 10 — Повторная проверка статуса:<span class="sub">а — транзакция ещё не включена в блок; б — успешное завершение после включения</span></figcaption>
+  </figure>
+  <p>Кроме транзакций интерфейс обрабатывает ошибки подключения: отсутствие расширения, отказ в кошельке, неверную сеть и потерю связи с локальным узлом. При недоступности контракта вместо данных показывается пояснение с командами запуска, а опрос повторяется автоматически.</p>
+</section>
+
+<section id="tests">
+  <h2 class="num">6 Тестирование и проверка сценариев</h2>
+  <p>Проверка выполняется на трёх уровнях (таблица 5). Тесты контракта работают в изолированной сети Hardhat и не требуют запущенного узла. Браузерный сценарий и съёмка скриншотов используют настоящий локальный узел, настоящие транзакции с тестовых аккаунтов Hardhat и имитацию провайдера EIP-1193 в браузере, поэтому интерфейс выполняется в реальном коде, а окна расширения MetaMask проверяются вручную по инструкции README.</p>
+  <table>
+    <caption>Таблица 5 — Уровни проверки</caption>
+    <tr><th>Команда</th><th>Что проверяет</th><th>Результат</th></tr>
+    <tr><td><span style="white-space:nowrap">npm test</span></td><td>Семь тестов контракта: начальное состояние, учёт голосов «За» и «Против», запрет повторного голоса, событие <span style="white-space:nowrap">VoteCast</span> с номером, независимость двух адресов</td><td>7 из 7 пройдены</td></tr>
+    <tr><td><span style="white-space:nowrap">npm run check</span></td><td>Типы TypeScript веб-пакета</td><td>Без ошибок</td></tr>
+    <tr><td><span style="white-space:nowrap">npm run build</span></td><td>Производственная сборка Next.js</td><td>Успешна</td></tr>
+    <tr><td><span style="white-space:nowrap">npm run test:ui</span></td><td>Браузерный сценарий: страница без кошелька, отсутствие расширения, смена сети, отмена подписи, три голосования с разных адресов, история, фильтр, блокировка повторного голоса, мобильный вид</td><td>Все шаги пройдены</td></tr>
+    <tr><td><span style="white-space:nowrap">npm run shots</span></td><td>Съёмка двенадцати состояний интерфейса для отчёта на новом пустом опросе</td><td>12 снимков</td></tr>
+  </table>
+  <p>Соответствие проверяемых сценариев из постановки задачи — в таблице 6.</p>
+  <table>
+    <caption>Таблица 6 — Проверка основных сценариев</caption>
+    <tr><th>Сценарий</th><th>Как проверялся</th><th>Ожидаемый и полученный результат</th></tr>
+    <tr><td>Успешное голосование</td><td>Тест контракта; браузерный сценарий; снимки на рисунках 5, 8 и 10</td><td>Голос записан, счётчик увеличился на один, событие появилось в истории</td></tr>
+    <tr><td>Создание события</td><td>Повторный запуск <span style="white-space:nowrap">npm run deploy</span></td><td>Новый адрес контракта с нулевыми счётчиками, интерфейс автоматически перешёл на новый опрос</td></tr>
+    <tr><td>Запрет повторного голоса</td><td>Тест контракта (<span style="white-space:nowrap">revert "Already voted"</span>); повторный вход с того же адреса (рисунок 5, б); попытка повторного вызова с изменённым ответом</td><td>Транзакция отклонена контрактом, кнопки выбора заблокированы, выбор адреса не изменился</td></tr>
+    <tr><td>Отображение загрузки и ошибок</td><td>Снимки на рисунках 3, 8–10</td><td>Все статусы из таблицы 4 отображаются, сообщения понятны пользователю</td></tr>
+  </table>
+  <p>Скриншоты получены скриптом <span style="white-space:nowrap">npm run shots</span> в браузере Chrome через Playwright с масштабом 1,75 для отчётного качества. Окна расширения MetaMask (рисунок 4) сняты с настоящим расширением версии 13.61, загруженным в браузер через Playwright, с тестовым аккаунтом, импортированным из стандартной мнемонической фразы Hardhat.</p>
+</section>
+
+<section id="conclusion">
+  <h2>Заключение</h2>
+  <p>В ходе работы создан работающий прототип приложения для открытого голосования «За / Против» с хранением голосов в смарт-контракте Ethereum. Разработаны страница голосования и страница результатов с историей голосований, реализовано подключение кошелька MetaMask, кнопки интерфейса связаны с функциями смарт-контракта, для каждой операции отображаются статусы подписания, ожидания сети, успеха и ошибок, включая повторную проверку статуса при отсутствии подтверждения.</p>
+  <p>Проверены основные сценарии, заявленные в постановке задачи: успешное голосование, создание события голосования путём развёртывания нового экземпляра контракта и запрет повторного голоса с того же адреса. Семь тестов контракта, браузерный сценарий, проверка типов и производственная сборка выполняются без ошибок. Исходный код размещён на GitHub в репозитории <span style="white-space:nowrap">MadissGIT/jk-blockchain</span>; изменения веб-интерфейса оформлены отдельным запросом на слияние.</p>
+  <p>Дальнейшее развитие проекта: перенос вопроса и списка вариантов в данные контракта с функцией создания опросов из интерфейса, поддержка нескольких одновременных опросов, развёртывание в публичной тестовой сети Sepolia и добавление нескольких вариантов ответа. Прототип не предназначен для юридически значимых выборов: идентификация голосующего ограничена владением адресом кошелька.</p>
+</section>
+
+<section id="sources">
+  <h2>Список использованных источников</h2>
+  <ol>
+    <li>Scaffold-ETH 2: open-source toolkit for building dapps on Ethereum : репозиторий. — URL: <span style="white-space:nowrap">https://github.com/scaffold-eth/scaffold-eth-2</span> (дата обращения: 22.12.2026).</li>
+    <li>Solidity documentation. — URL: <span style="white-space:nowrap">https://docs.soliditylang.org/</span> (дата обращения: 22.12.2026).</li>
+    <li>Hardhat: Ethereum development environment for professionals. — URL: <span style="white-space:nowrap">https://hardhat.org/docs</span> (дата обращения: 22.12.2026).</li>
+    <li>wagmi: React Hooks for Ethereum. — URL: <span style="white-space:nowrap">https://wagmi.sh/</span> (дата обращения: 22.12.2026).</li>
+    <li>viem: TypeScript interface for Ethereum. — URL: <span style="white-space:nowrap">https://viem.sh/</span> (дата обращения: 22.12.2026).</li>
+    <li>Next.js Documentation. — URL: <span style="white-space:nowrap">https://nextjs.org/docs</span> (дата обращения: 22.12.2026).</li>
+    <li>MetaMask developer documentation: Connect to MetaMask, Add a network. — URL: <span style="white-space:nowrap">https://docs.metamask.io/</span> (дата обращения: 22.12.2026).</li>
+    <li>Ethereum Improvement Proposal 1193: Ethereum Provider JavaScript API. — URL: <span style="white-space:nowrap">https://eips.ethereum.org/EIPS/eip-1193</span> (дата обращения: 22.12.2026).</li>
+    <li>ГОСТ Р 7.0.97-2016. Система стандартов по информации, библиотечному и издательскому делу. Организационно-распорядительная документация. Требования к оформлению документов. — М. : Стандартинформ, 2016.</li>
+    <li>ГОСТ 7.32-2017. Система стандартов по информации, библиотечному и издательскому делу. Отчёт о научно-исследовательской работе. Структура и правила оформления. — М. : Стандартинформ, 2017.</li>
+  </ol>
+</section>
+</main>
+</body>
+</html>

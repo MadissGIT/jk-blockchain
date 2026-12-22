@@ -14,9 +14,11 @@
     "fund": "node packages/hardhat/fund.cjs",
     "test:ui": "node tests/browser.cjs",
     "shots": "node tests/screenshots.cjs",
+    "report": "node docs/report/build.cjs",
     "shots:metamask": "node tests/metamask.cjs"
   },
   "devDependencies": {
+    "pdf-lib": "^1.17.1",
     "playwright-core": "1.66.1"
   }
 }
