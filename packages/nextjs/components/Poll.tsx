@@ -26,7 +26,7 @@ import {
   useSwitchChain,
   useWriteContract,
 } from "wagmi";
-import type { Address, Hash, TransactionReceipt } from "viem";
+import { isAddressEqual, parseEventLogs, type Address, type Hash, type TransactionReceipt } from "viem";
 import { useScaffoldReadContract, useDeployedContractInfo } from "~~/hooks/scaffold-eth";
 import scaffoldConfig from "~~/scaffold.config";
 import deployments from "~~/contracts/deployedContracts";
@@ -205,8 +205,9 @@ function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
     query: { ...common, enabled: !!account },
   });
   const waiting = status === "sign" || status === "pending" || status === "checking";
-  const voted = !!choice.data || status === "ok";
-  const locked = waiting || voted || status === "unknown";
+  const awaitingConfirmation = waiting || status === "unknown";
+  const voted = status === "ok" || (!awaitingConfirmation && !!choice.data);
+  const locked = awaitingConfirmation || voted;
   async function send() {
     if (!account || !correct) return connect();
     if (support === undefined || locked || !client || choice.data !== 0) return;
@@ -225,7 +226,7 @@ function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
       });
       setHash(sent);
       setStatus("pending");
-      settle(await client.waitForTransactionReceipt({ hash: sent, timeout: 60000 }));
+      settle(await client.waitForTransactionReceipt({ hash: sent, timeout: 60000 }), account, support);
     } catch (e) {
       const reason = String(e);
       if (sent) {
@@ -248,22 +249,28 @@ function Ballot({ account, correct, connect, busy, refresh }: BallotProps) {
       refresh();
     }
   }
-  function settle(receipt: TransactionReceipt) {
+  function settle(receipt: TransactionReceipt, voter: Address, voteSupport: boolean) {
     setHash(receipt.transactionHash);
-    if (
-      receipt.status !== "success" ||
-      !receipt.logs.some((l) => l.address.toLowerCase() === address.toLowerCase())
-    ) {
+    const votes = parseEventLogs({
+      abi,
+      eventName: "VoteCast",
+      strict: true,
+      logs: receipt.logs.filter((log) => isAddressEqual(log.address, address)),
+    });
+    const voteConfirmed = votes.some(
+      ({ args }) => isAddressEqual(args.voter, voter) && args.support === voteSupport,
+    );
+    if (receipt.status !== "success" || !voteConfirmed) {
       setError("Сеть не подтвердила голос. Проверьте историю.");
       setStatus("failed");
     } else setStatus("ok");
   }
   async function check() {
-    if (!client || !hash || waiting) return;
+    if (!client || !hash || !account || support === undefined || waiting) return;
     setStatus("checking");
     setError("");
     try {
-      settle(await client.getTransactionReceipt({ hash }));
+      settle(await client.getTransactionReceipt({ hash }), account, support);
     } catch {
       setStatus("unknown");
       setError("Транзакция ещё не включена в блок. Повторите проверку через минуту.");
